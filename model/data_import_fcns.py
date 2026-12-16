@@ -631,7 +631,7 @@ def cross_match_plant_list(Plant_capacity_gen_list, Plant_non_hydro_list, Plant_
         )
 
 
-def read_plant_non_hydro_data(allow_res_investment, Node_list, battery_investment_nodes_in_addition_to_CH, CH_only=False, weather_year=None, run_year=None, high_resolution_PV=False):
+def read_plant_non_hydro_data(allow_res_investment, Node_list, battery_investment_nodes_in_addition_to_CH, CH_only=False, weather_year=None, run_year=None, high_resolution_PV=False, battery_investment_limit_MW_additional_nodes=None):
     """
     Read plant data from plants_non_hydro.csv file and store data in:
     Plant_non_hydro_list: list of plants
@@ -764,6 +764,25 @@ def read_plant_non_hydro_data(allow_res_investment, Node_list, battery_investmen
         else:
             additional_battery_nodes = [item.strip() for item in nodes_raw.split(',') if item.strip()]
 
+    # Optional investment caps (MW) for these nodes, e.g. "AT01:1500, IT01:8000" -> {"AT01": 1500.0, "IT01": 8000.0}.
+    battery_limits_MW = {}
+    if battery_investment_limit_MW_additional_nodes is not None and not pd.isna(battery_investment_limit_MW_additional_nodes):
+        limits_raw = str(battery_investment_limit_MW_additional_nodes).strip()
+        if limits_raw != "" and limits_raw.lower() != "nan":
+            for item in limits_raw.split(','):
+                if not item.strip():
+                    continue
+                node_name, sep, value = item.partition(':')
+                if not sep:
+                    raise ValueError(f"battery_investment_limit_MW_additional_nodes: '{item.strip()}' is not of the form NODE:MW")
+                battery_limits_MW[node_name.strip()] = float(value)
+    unknown_nodes = set(battery_limits_MW) - set(additional_battery_nodes)
+    if unknown_nodes:
+        raise ValueError(
+            f"battery_investment_limit_MW_additional_nodes sets caps for {sorted(unknown_nodes)}, "
+            "which are not listed in battery_investment_nodes_in_addition_to_CH"
+        )
+
     if additional_battery_nodes and allow_res_investment:
         from model.structural_parameters import add_additional_batteries
         Plant_res_ch_data = add_additional_batteries(
@@ -773,7 +792,8 @@ def read_plant_non_hydro_data(allow_res_investment, Node_list, battery_investmen
             Plant_investment_RES_CH_data=Plant_res_ch_data,
             Map_plant_node=Map_plant_node,
             Map_plant_tech=Map_plant_tech,
-            Map_consumer_plant=Map_consumer_plant
+            Map_consumer_plant=Map_consumer_plant,
+            battery_limits_MW=battery_limits_MW
         )
 
         # Recompute investment limits to include newly added candidates

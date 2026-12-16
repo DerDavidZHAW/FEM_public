@@ -44,6 +44,7 @@ seetings_default_param = {
     "storage_to_charge_ratio_days": 7,
     "battery_cost_factor": 1,
     "battery_investment_nodes_in_addition_to_CH": "",
+    "battery_investment_limit_MW_additional_nodes": "",  # optional caps (MW) on battery investment at the nodes above, e.g. "AT01:1500, IT01:8000"; nodes not listed keep the default of 100000 MW
     "reduce_BE_FR_day_nine_and_ten_demand_to_percent": 1.0,
     "resistive_heater_investment_cap_MW_total": False,  # MW limit for total resistive heater investment across all nodes
     "electrolyzer_demand_reduction_coefficient": 1,

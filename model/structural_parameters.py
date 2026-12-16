@@ -370,11 +370,14 @@ def add_additional_batteries(
     Plant_investment_RES_CH_data,
     Map_plant_node,
     Map_plant_tech,
-    Map_consumer_plant
+    Map_consumer_plant,
+    battery_limits_MW=None
 ):
     """
     Add battery investment candidates for additional nodes.
     Adds entries to Plant_investment_RES_CH_data DataFrame with proper formatting.
+    battery_limits_MW: optional dict {node: MW} capping the power investment at that node;
+    nodes not listed keep the default limit of 100000 MW.
     """
     import pandas as pd
     
@@ -385,8 +388,12 @@ def add_additional_batteries(
         
         # Check if this plant already exists
         if plant_name in Plant_investment_RES_CH_data.index:
+            if battery_limits_MW and node in battery_limits_MW:
+                raise ValueError(f"Battery {plant_name} already exists in investment candidates, so its cap from battery_investment_limit_MW_additional_nodes would not apply")
             print(f"Battery {plant_name} already exists in investment candidates. Skipping.")
             continue
+
+        gen_max_limit = (battery_limits_MW or {}).get(node, 100000.0)
         
         # Create new row for the battery following the CSV format
         new_battery = pd.DataFrame({
@@ -399,7 +406,7 @@ def add_additional_batteries(
             'eta': [''],
             'eta_pump': [''],
             'n_redispatch': [base_node],
-            'gen_max_limit': [100000.0],
+            'gen_max_limit': [gen_max_limit],
             'energy_max_limit': [float('inf')],
             'fuel_switching': ['']
         }, index=[plant_name])
@@ -418,7 +425,7 @@ def add_additional_batteries(
         # Append to consumer plant list
         Map_consumer_plant.setdefault(base_node, []).append(plant_name)
         
-        print(f"Added battery investment candidate: {plant_name} at node {base_node}")
+        print(f"Added battery investment candidate: {plant_name} at node {base_node} (investment limit {gen_max_limit:g} MW)")
     
     return Plant_investment_RES_CH_data
 

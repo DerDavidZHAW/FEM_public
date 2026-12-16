@@ -50,7 +50,9 @@ if "sub_secn" in scenarios_data_df.index: # making sure the scenario is defined 
 
     # create a dictionary to store the sub-scenarios of each scenario
     for scenario_name in meta_scenarios_all_names:
-        columns_of_this_scen = [scenario_name] + [col for col in scenarios_data_df.columns if col.startswith(scenario_name) and re.search(r'\.\d+$', col)]
+        # exact match on the name plus pandas' duplicate suffix (.1, .2, ...); a startswith match would also
+        # collect the columns of other scenarios whose names merely begin with this name (e.g. X and X_bcf081)
+        columns_of_this_scen = [scenario_name] + [col for col in scenarios_data_df.columns if re.fullmatch(re.escape(scenario_name) + r'\.\d+', col)]
         meta_scenarios_list[scenario_name] = [scenario_name + "_" + sub_scen for sub_scen in scenarios_data_df.loc["sub_secn", columns_of_this_scen]] # type: ignore
 
         for col in columns_of_this_scen:
