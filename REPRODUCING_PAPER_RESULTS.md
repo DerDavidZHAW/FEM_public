@@ -44,6 +44,8 @@ This runs every scenario in the CSV one after the other. Be aware of the problem
 
 **In parallel on an HPC cluster (SLURM):**
 
+First install the Poetry environment once in the clone on the cluster, interactively, before the first submission (README, *Installation on HPC Clusters*: step 5 for Euler, step 3 for SciCORE). The array tasks only use this environment and never install it. Poetry ties the environment to the clone's folder, so this applies to every new clone, even if another clone on the same account already has one; a clone without it fails with `ModuleNotFoundError: No module named 'pandas'` or `[Errno 17] File exists`.
+
 ```bash
 # one-time setup on ETH Euler (output folder on scratch, logs on home)
 bash cluster_runs/setup_euler_scratch.sh
@@ -54,7 +56,7 @@ python cluster_runs/get_scenario_names.py
 sbatch cluster_runs/parallel_runs_Euler.sh
 ```
 
-Each array task solves one scenario. See the README sections *Parallel Execution on HPC Clusters* and *Troubleshooting on Euler* for details.
+Each array task solves one scenario. On SciCORE, skip the scratch setup and submit `cluster_runs/parallel_runs_sciCORE.sh` instead (README, SciCORE step 5). See the README sections *Parallel Execution on HPC Clusters* and *Troubleshooting on Euler* for details.
 
 **Check the results.** Each scenario writes its outputs to `output/<Item>/`. Two quick checks per scenario:
 

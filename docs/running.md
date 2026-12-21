@@ -105,8 +105,9 @@ The Euler setup is in the main README. Facts the script does not make obvious:
   `python cluster_runs/get_scenario_names.py`.
 - The script loads the Euler modules itself and runs in the clone `sbatch` was called from
   (`SLURM_SUBMIT_DIR`), so submit from the repository root; its pre-flight checks need `poetry`
-  on `PATH`, a venv that imports `pyomo`, and `gurobi_cl` from the gurobi module. There is no
-  SciCORE job script in the repo.
+  on `PATH`, a venv that imports `pyomo`, and `gurobi_cl` from the gurobi module. `cluster_runs/parallel_runs_sciCORE.sh`
+  is the SciCORE counterpart (SciCORE modules, logs in `<repo>/logs/`). Neither script runs
+  `poetry install`: install the environment once per clone, interactively, before submitting.
 - Measured on Euler with the job script's 8 CPUs × 16 GB (October 2026, run year 2050, full
   hydrological year): a meta-scenario with one weather year (9.4 million variables) peaks at about
   40 GB and takes 45 to 55 minutes; with three weather years (28 million variables) it peaks at

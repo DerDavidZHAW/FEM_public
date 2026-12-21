@@ -203,14 +203,30 @@ This walkthrough assumes you have an ETH nethz account and SSH access to `euler.
    poetry --version
    ```
 
-3. **Install project dependencies:**
+3. **Install project dependencies (one-time per clone, interactive only).** Run this once in every new clone before you submit any job, with the modules the job script loads:
 
    ```bash
-   poetry install --no-root
+   cd ~/Models/FEM_public
+   module purge
+   module load Python/3.11.3-GCCcore-12.3.0 poetry/1.5.1-GCCcore-12.3.0
+   poetry install --no-root --without dev
    ```
 
-   The lock file is written by Poetry 2. If `poetry install` rejects it, use the Poetry
-   installed in step 2 rather than an older `poetry` module.
+   The `poetry/1.5.1` module warns that the lock file (written by Poetry 2) "might not be compatible"; the install still succeeds (tested on SciCORE in December 2026). The Poetry 2 from step 2 works as well.
+
+   Poetry names the environment after the project folder (`~/.cache/pypoetry/virtualenvs/future-markets-<hash of the path>-py3.11`). A new clone, or a clone in another folder, therefore starts without an environment, even if an older clone on the same account has one.
+
+   **Do not leave this step to the jobs.** SLURM array tasks never run `poetry install`. In a clone without an installed environment, `poetry run` creates an empty virtualenv, and the tasks fail with `ModuleNotFoundError: No module named 'pandas'` or `[Errno 17] File exists: '.../future-markets-*/bin'`. To recover, delete that folder (its path is printed by `poetry env info --path`) and run the install above.
+
+   **Verify the environment.** Both commands must succeed, the second one printing `True`:
+
+   ```bash
+   poetry run python -c "import pyomo, pandas; print('OK')"
+   module load Gurobi/11.0.0-GCCcore-12.3.0
+   poetry run python -c "import pyomo.environ as pe; print(pe.SolverFactory('gurobi').available())"
+   ```
+
+   Do not `source .../gurobi.sh` by hand for this check: in an interactive terminal it opens the Gurobi shell (leave it with `exit()`).
 
 4. **Ensure required modules in `~/.bashrc`:**
 
@@ -228,8 +244,16 @@ This walkthrough assumes you have an ETH nethz account and SSH access to `euler.
 
    **Note:** SLURM jobs inherit your `.bashrc` environment, so modules loaded there will be available in parallel jobs automatically.
 
-   The repository has no SciCORE job script: `cluster_runs/parallel_runs_Euler.sh` loads Euler
-   modules and runs in the clone it is submitted from, so adapt a copy of it to SciCORE's modules.
+5. **Submit from the clone's root** with `cluster_runs/parallel_runs_sciCORE.sh`. It loads the SciCORE modules, runs in the clone it is submitted from, takes the scenario names from the CSV named in `target_csv`, and stops with a clear message if the environment of step 3 is missing instead of creating an empty one. Create the log folder once, then pass the array indices printed by `python cluster_runs/get_scenario_names.py` (counting from 0):
+
+   ```bash
+   cd ~/Models/FEM_public
+   mkdir -p logs
+   sbatch --test-only --array=0-<N-1> cluster_runs/parallel_runs_sciCORE.sh
+   sbatch --array=0-<N-1> cluster_runs/parallel_runs_sciCORE.sh
+   ```
+
+   The script requests 8 CPUs x 32 GB. A request of 8 x 64 GB without a partition was rejected in December 2026 with `Requested node configuration is not available`; a three-weather-year run peaks at about 113 GB (see `docs/running.md`).
 
 ## Usage
 
@@ -267,6 +291,8 @@ python visualization_class.py
 ### Parallel Execution on HPC Clusters
 
 For running multiple scenarios in parallel:
+
+**Prerequisite (all clusters):** the Poetry environment must be installed once in the clone you submit from, interactively (Euler: step 5, SciCORE: step 3 of the installation above). The job scripts only use it and never install it.
 
 **Prerequisite (Euler only):** if you haven't already, run `bash cluster_runs/setup_euler_scratch.sh` once. The job script will refuse to submit otherwise.
 
