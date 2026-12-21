@@ -244,16 +244,7 @@ This walkthrough assumes you have an ETH nethz account and SSH access to `euler.
 
    **Note:** SLURM jobs inherit your `.bashrc` environment, so modules loaded there will be available in parallel jobs automatically.
 
-5. **Submit from the clone's root** with `cluster_runs/parallel_runs_sciCORE.sh`. It loads the SciCORE modules, runs in the clone it is submitted from, takes the scenario names from the CSV named in `target_csv`, and stops with a clear message if the environment of step 3 is missing instead of creating an empty one. Create the log folder once, then pass the array indices printed by `python cluster_runs/get_scenario_names.py` (counting from 0):
-
-   ```bash
-   cd ~/Models/FEM_public
-   mkdir -p logs
-   sbatch --test-only --array=0-<N-1> cluster_runs/parallel_runs_sciCORE.sh
-   sbatch --array=0-<N-1> cluster_runs/parallel_runs_sciCORE.sh
-   ```
-
-   The script requests 8 CPUs x 32 GB. A request of 8 x 64 GB without a partition was rejected in December 2026 with `Requested node configuration is not available`; a three-weather-year run peaks at about 113 GB (see `docs/running.md`).
+   The repository has no SciCORE job script: `cluster_runs/parallel_runs_Euler.sh` loads Euler modules and runs in the clone it is submitted from, so adapt a copy of it to SciCORE's modules, partitions and memory limits. A three-weather-year run peaks at about 113 GB (see `docs/running.md`).
 
 ## Usage
 

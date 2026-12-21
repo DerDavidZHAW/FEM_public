@@ -1,8 +1,8 @@
 # Reproducing the Paper Results
 
-This guide walks through every step from a fresh download of the FEM model (release **v1.0.3**) to recreating the model outputs, aggregating and visualizing them, and rebuilding the figures of the paper on how cross-border transmission capacity (NTC) affects storage in Switzerland.
+This guide walks through every step from a fresh download of the FEM model (release **v1.0.3a**) to recreating the model outputs, aggregating and visualizing them, and rebuilding the figures of the paper on how cross-border transmission capacity (NTC) affects storage in Switzerland.
 
-The general model documentation is split across three places. The [README](README.md) covers installation and day-to-day usage. The *FEM model description* (Zenodo, DOI [10.5281/zenodo.21996753](https://doi.org/10.5281/zenodo.21996753)) contains the mathematical formulation. The *Model Settings and Output Files* document explains every setting and output file referenced below.
+The general model documentation is split across three places. The [README](README.md) covers installation and day-to-day usage. The *FEM model description* (Zenodo, DOI [10.5281/zenodo.21996753](https://doi.org/10.5281/zenodo.21996753)) contains the mathematical formulation. It describes version 1.0.3, whose formulation is unchanged in release v1.0.3a. The *Model Settings and Output Files* document explains every setting and output file referenced below.
 
 ## 1. Install the model
 
@@ -30,6 +30,8 @@ How the run list is organized:
 - Each **column block** is one scenario. The row `Item` holds the scenario name, which is also the name of its output folder.
 - Scenario names follow the pattern `<run_year>_<NTC level>_inv_<battery configuration>`, for example `2050_070_inv_EUbat` = target year 2050, Swiss NTC scaled to 70 % (`NTC_CH_ratio = 0.7`), battery investments allowed in Switzerland and the neighboring nodes (`EUbat`). In the `CHbat` configuration (`battery_investment_nodes_in_addition_to_CH` empty), battery investments are possible in Switzerland only.
 - Each scenario consists of **three subscenarios** (`sub_secn` = `wy1995`, `wy2008`, `wy2009`), the three weather years of the two-stage stochastic optimization, weighted approximately equally (0.33/0.33/0.34) via `weight_in_objective_fcn`.
+- The **foreign battery sweep** uses the pattern `<run_year>_<NTC level>_inv_EUbat_a<alpha>`, for example `2050_070_inv_EUbat_a050`: the neighbors may add up to alpha = 0.50 times the batteries they build in `<run_year>_100_inv_EUbat`, set per node in `battery_investment_limit_MW_additional_nodes`.
+- The row `comment` states for every scenario where it is used in the paper (figure, table or section).
 - Every setting not listed in the CSV takes its default from `scenarios/settings_default.py`. All settings are explained in the *Model Settings and Output Files* document.
 
 ## 3. Run the model
@@ -56,12 +58,12 @@ python cluster_runs/get_scenario_names.py
 sbatch cluster_runs/parallel_runs_Euler.sh
 ```
 
-Each array task solves one scenario. On SciCORE, skip the scratch setup and submit `cluster_runs/parallel_runs_sciCORE.sh` instead (README, SciCORE step 5). See the README sections *Parallel Execution on HPC Clusters* and *Troubleshooting on Euler* for details.
+Each array task solves one scenario. On other clusters, skip the Euler scratch setup and adapt a copy of the Euler job script to the cluster's modules and limits (README, *Installation on HPC Clusters*). See the README sections *Parallel Execution on HPC Clusters* and *Troubleshooting on Euler* for details.
 
 **Check the results.** Each scenario writes its outputs to `output/<Item>/`. Two quick checks per scenario:
 
 - `statistics.csv` should report an optimal termination.
-- `settings.csv` records every setting used plus the row `model_version` (1.0.3), so you can verify the run matches this release.
+- `settings.csv` records every setting used plus the row `model_version` (1.0.3a), so you can verify the run matches this release. The runs behind the paper were solved before the version number was raised and record 1.0.3. For the primary scenario, the sensitivity and the CAPEX check, v1.0.3a gives identical results, since the new battery caps default to the previous limit.
 
 If you collect the outputs of a run campaign in a dated subfolder (e.g. `output/20260311/<Item>/`), keep that prefix in mind for the plotting steps below.
 
@@ -110,6 +112,7 @@ All figure scripts live in `plot_creators/`. Each script defines its input scena
 | Electricity price violin plots (`violin_plot_<year>_<cfg>_wy<wy>.pdf`) | `plot_creators/violin_price_plot.py` | `energy_balance_dual.csv` of each scenario |
 | Swiss trade and flexibility vs. NTC (`CH_trade_and_flexibility_vs_NTC.pdf`) | `plot_creators/ch_flows_flexibility_vs_ntc.py` | `Annual_balance_ch.csv` of the aggregated folders (step 4) |
 | Battery arbitrage revenue vs. NTC (`plot_F_arbitrage_revenue_CHF.pdf`) | `plot_creators/arbitrage_revenue_vs_ntc.py` | aggregated hourly prices and battery dispatch (step 4) |
+| Threshold of the foreign battery sweep (Section 4.3, not a paper figure) | `plot_creators/foreign_battery_sweep_plot.py` | `gen_max.csv` of each scenario; no aggregation needed |
 
 The two summary scripts accept explicit arguments, for example:
 
@@ -124,4 +127,4 @@ poetry run python plot_creators/battery_investments_summary_for_presentation.py 
 
 ## 7. Version note
 
-The paper results correspond to release **v1.0.3** of this repository (`model/version.py`). If you work from a later state of `main`, check the changelog of the model description for formulation changes before comparing results.
+The paper results correspond to release **v1.0.3a** of this repository (`model/version.py`). If you work from a later state of `main`, check the changelog of the model description for formulation changes before comparing results.

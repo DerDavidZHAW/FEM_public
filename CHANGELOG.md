@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); minor housek
 
 ---
 
+## [1.0.3a] — 2026-12-21
+
+Follow-up release for the paper on cross-border capacity and battery storage in Switzerland. The model formulation is unchanged, so the mathematical description v1.0.3 (Zenodo, DOI 10.5281/zenodo.21996753) applies to this release as well.
+
+### Added
+- **Caps on battery investment at additional nodes**: new scenario setting `battery_investment_limit_MW_additional_nodes` (e.g. `"AT01:1500, IT01:8000"`). It sets the investment limit (`gen_max_limit`) of the battery candidates added through `battery_investment_nodes_in_addition_to_CH`. Nodes that are not listed keep the default of 100000 MW, so existing scenarios are unaffected. Caps for nodes that are not in the investment list raise an error.
+- Foreign battery sweep in `scenarios/scen_to_run_STORSUPPORT.csv`: scenarios `<year>_<NTC>_inv_EUbat_a<alpha>`, in which the neighbors may add up to alpha times the batteries they build in the free-expansion run at NTC 100%. The `comment` row of the run list now states for every scenario where it is used in the paper.
+- Plot creator `plot_creators/foreign_battery_sweep_plot.py` for Swiss battery investment across NTC levels and alpha.
+
+### Fixed
+- **Scenario grouping in `scenarios/scenarios.py`**: weather-year columns were assigned to a scenario by prefix (`startswith`), so a scenario also collected the columns of every scenario whose name begins with its own name (e.g. `2035_070_inv_EUbat` and `2035_070_inv_EUbat_bcf081`). Columns are now matched by the exact name plus pandas' duplicate suffix (`.1`, `.2`).
+
+### Documentation
+- README and `docs/running.md`: the Poetry environment must be installed once per clone, interactively, before submitting SLURM array jobs; SciCORE installation steps updated.
+
+---
+
 ## [1.0.3] — 2026-08-20
 
 ### Added
@@ -76,6 +93,7 @@ Development period November 18, 2025 – February 3, 2026.
 
 Initial public release: Pyomo/Gurobi-based electricity market model for Switzerland and neighboring countries, including data preparation (TYNDP import, district heating, industrial load), the model core with central and common components, aggregation and result export tooling, cluster run scripts, input datasets (demand, RES, hydro, NTC, costs), scenario definitions, and the settings and output documentation.
 
+[1.0.3a]: https://github.com/DerDavidZHAW/FEM_public/compare/v1.0.3...v1.0.3a
 [1.0.3]: https://github.com/DerDavidZHAW/FEM_public/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/DerDavidZHAW/FEM_public/compare/v1.0.0...v1.0.2
 [1.0.1]: https://github.com/DerDavidZHAW/FEM_public/commit/7604f86
